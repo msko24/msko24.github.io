@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daffodils & Sweet Peas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;}
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;}
+        body { background: #202435; }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;}
+    </style>
+</head>
+<body>
+<canvas id="art"></canvas>
+<script>
+    const canvas = document.querySelector("#art");
+    const ctx = canvas.getContext("2d");
+    const width = 680;
+    const height = 720;
+    const bg = "#202435";
+    function resize() {
+        const dpr = Math.min(devicePixelRatio || 1, 1.5);
+        canvas.width = Math.round(innerWidth * dpr);
+        canvas.height = Math.round(innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);}
+
+    // Flower patterns
+    const daffodil = [
+        "         dd          ",
+        "       ddYYdd        ",
+        "      dYyyyyYd       ",
+        "   dddYYYYyyddd      ",
+        "  dggYYycYYyggdd     ",
+        " dgggYYyoOYYgGGgd    ",
+        " dGggYYYOOOYYgGGgd   ",
+        " ddggYYyoOYYggGdd    ",
+        "  dGGYYYcYYYgGdd     ",
+        "    dYyyyyYYd        ",
+        "     ddGGGddd        ",
+        "      gGGgG          ",
+        "     GGgGGGg         ",
+        "    gGG  GGgg        "];
+    const sweetpea = [
+        "      vvvvvv          ",
+        "    vvPPPPvvv        ",
+        "   vvPPmmPPpvv       ",
+        "  vvPmPPPPmmPvv      ",
+        " vvPPmvvPmPPPPv      ",
+        " vvPmmPsSmPPPPv      ",
+        "  vPPPmSSsmmPPv      ",
+        "   vPPmmSmPPPv       ",
+        "    vvvPPPvvd        ",
+        "     dGggGGdd        ",
+        "   dGGGgggGGgd       ",
+        "  dGGg  GgGGdd       ",
+        "    dg  Ggdd         "];
+    const greens = [
+        "#0b3b2a",
+        "#26783b",
+        "#56ba43",
+        "#94dc5c"];
+    const palette = {
+        d: "#133d2b",
+        g: "#29933a",
+        G: "#58c83c",
+
+        y: "#ffe67f",
+        Y: "#fff2b3",
+        c: "#fff9d2",
+        o: "#f8a81b",
+        O: "#d87707",
+
+        v: "#6d227e",
+        P: "#b22ec4",
+        p: "#d359d9",
+        m: "#ec71db",
+
+        s: "#ffb15e",
+        S: "#ffd05d"};
+    const glyph = {
+        d: ":", g: "+", G: "=",
+        y: "o", Y: "@", c: "*",
+        o: "#", O: "@",
+        v: ":", P: "@", p: "o",
+        m: "=", s: "+", S: "*"};
+    function sprite(pattern, charW = 8, charH = 10) {
+        const img = document.createElement("canvas");
+        img.width = Math.max(...pattern.map(row => row.length)) * charW + 4;
+        img.height = pattern.length * charH + 4;
+        const g = img.getContext("2d");
+        g.font = "bold 12px monospace";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        pattern.forEach((line, y) => {
+            for (let x = 0; x < line.length; x++) {
+                const c = line[x];
+                if (!palette[c]) continue;
+                g.fillStyle = palette[c];
+                g.fillText(
+                    glyph[c],
+                    2 + x * charW + charW / 2,
+                    3 + y * charH + charH / 2);}});
+        return img;}
+    const images = {
+        d: sprite(daffodil),
+        s: sprite(sweetpea)};
+    function createCanvas() {
+        const img = document.createElement("canvas");
+        img.width = width;
+        img.height = height;
+        return img;}
+    function ascii(g, x, y, symbol, color, font = 12) {
+        g.fillStyle = color;
+        g.font = `bold ${font}px monospace`;
+        g.fillText(symbol, x, y);}
+
+    // Stems and leaves
+    const back = createCanvas();
+    const b = back.getContext("2d");
+    b.textAlign = "center";
+    b.textBaseline = "middle";
+    function stem(x1, y1, x2, y2, curve = 0) {
+        for (let i = 0; i <= 29; i++) {
+            const t = i / 29;
+
+            const x = x1 + (x2 - x1) * t + Math.sin(Math.PI * t) * curve;
+            const y = y1 + (y2 - y1) * t;
+
+            ascii(
+                b, x, y,
+                i % 4 === 0 ? "/" : i % 3 === 0 ? ":" : "|",
+                greens[(i + 1) % greens.length],
+                11);}}
+    const heads = [
+        {kind: "s", x: 226, y: 176, size: 0.84},
+        {kind: "d", x: 350, y: 139, size: 1.03},
+        {kind: "s", x: 464, y: 187, size: 0.86},
+        {kind: "d", x: 156, y: 267, size: 0.85},
+        {kind: "s", x: 526, y: 277, size: 0.84},
+        {kind: "d", x: 289, y: 281, size: 0.93},
+        {kind: "s", x: 409, y: 311, size: 0.83}];
+    heads.forEach((f, i) => {
+        stem(
+            340 + (i - 3) * 3,
+            546,
+            f.x,
+            f.y + 37,
+            [25, -28, -10, 20, -12, 15, -22][i]);});
+    function leaf(g, x, y, flip = 1, s = 1) {
+        const lines = [
+            "   ++",
+            " ++++++",
+            "+++++++++",
+            " ++++++++",
+            "  +++++",
+            "   ++"];
+        lines.forEach((str, i) => {
+            for (let j = 0; j < str.length; j++) {
+                if (str[j] === " ") continue;
+                ascii(
+                    g,
+                    x + flip * (j - 4) * 9 * s,
+                    y + (i - 3) * 10 * s,
+                    i % 2 ? "=" : "+",
+                    greens[(j + i) % greens.length]);}});}
+    leaf(b, 256, 355, -1, 0.86);
+    leaf(b, 430, 351,  1, 0.88);
+    leaf(b, 180, 377, -1, 0.80);
+    leaf(b, 501, 374,  1, 0.78);
+    leaf(b, 307, 419, -1, 0.84);
+    leaf(b, 374, 438,  1, 0.73);
+
+    // Paper wrapper
+    const paper = createCanvas();
+    const p = paper.getContext("2d");
+    p.textAlign = "center";
+    p.textBaseline = "middle";
+    for (let i = 0; i < 23; i++) {
+        const t = i / 22;
+        const y = 378 + i * 7.8;
+        const left = 340 - (135 * (1 - t) + 16);
+        const right = 340 + (125 * (1 - t) + 14);
+        const count = Math.floor((right - left) / 8);
+        for (let j = 0; j <= count; j++) {
+            if ((i * 5 + j * 11) % 29 === 0) continue;
+            const x = left + j * 8;
+            const fold = x < 345 - 55 * t;
+            const color = fold
+                ? ["#fff4dc", "#dfd0b9", "#f6ead6"][i % 3]
+                : ["#ecdbc3", "#c8b79f", "#f3e3cd"][(i + j) % 3];
+
+            ascii(p, x, y, fold ? "=" : "-", color, 11);}}
+    for (let i = 0; i < 20; i++) {
+        const t = i / 19;
+        ascii(
+            p,
+            215 + 115 * t,
+            380 + 169 * t,
+            "/",
+            "#b8a78f",
+            11);
+        ascii(
+            p,
+            462 - 112 * t,
+            380 + 169 * t,
+            "\\",
+            "#ad9c87",
+            11);
+        ascii(
+            p,
+            338 + 23 * Math.sin(t * 2),
+            380 + 169 * t,
+            ":",
+            "#ddc9ae",
+            11);}
+
+    // Ribbon
+    const orange = [
+        "#ee7435",
+        "#f99a4c",
+        "#ffc17c",
+        "#dc602b"];
+    for (let i = 0; i < 23; i++) {
+        const x = 340 + (i - 11) * 5;
+        ascii(
+            p, x, 551,
+            i % 4 === 0 ? "@" : "=",
+            orange[i % 4],
+            12);}
+
+    // Bow
+    for (const side of [-1, 1]) {
+        for (let i = 0; i < 18; i++) {
+            const a = i * Math.PI * 2 / 18;
+            ascii(
+                p,
+                340 + side * 55 + Math.cos(a) * 37,
+                548 + Math.sin(a) * 17,
+                i % 3 === 0 ? "@" : "o",
+                orange[i % 4],
+                12);}
+        for (let i = 0; i < 9; i++) {
+            ascii(
+                p,
+                340 + side * (20 + i * 5),
+                565 + i * 8,
+                i % 2 ? "=" : "+",
+                orange[(i + 2) % 4],
+                12);}}
+    ascii(p, 340, 550, "@@", "#ffc78b", 15);
+    for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 12; j++) {
+            ascii(
+                p,
+                326 + i * 7 + (j - 6) * (i - 2) * 0.15,
+                574 + j * 8,
+                j % 3 === 0 ? ":" : "|",
+                greens[(i + j) % 4],
+                11);}}
+    function draw() {
+        resize();
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, innerWidth, innerHeight);
+        const scale = Math.min(innerWidth / 720, innerHeight / 760, 1.3);
+        ctx.save();
+        ctx.translate(innerWidth / 2, innerHeight / 2);
+        ctx.scale(scale, scale);
+        ctx.translate(-width / 2, -height / 2);
+        ctx.drawImage(back, 0, 0);
+        for (const flower of heads) {
+            const img = images[flower.kind];
+            const w = img.width * flower.size;
+            const h = img.height * flower.size;
+            ctx.drawImage(img, flower.x - w / 2, flower.y - h / 2, w, h);}
+        ctx.drawImage(paper, 0, 0);
+        ctx.restore();}
+    draw();
+    window.addEventListener("resize", draw);
+</script>
+</body>
+</html>
